@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package chaos;
+
+option go_package = "github.com/Cognifyi/chronos-benchmark/proto";
+
+// Metric types for system monitoring
+enum MetricType {
+  METRIC_TYPE_UNSPECIFIED = 0;
+  CPU = 1;
+  MEMORY = 2;
+  NETWORK = 3;
+  DISK = 4;
+}
+
+// Command types for self-healing actions
+enum CommandType {
+  COMMAND_TYPE_UNSPECIFIED = 0;
+  RESTART = 1;
+  CLEANUP = 2;
+  TERMINATE = 3;
+  SCALE_UP = 4;
+  SCALE_DOWN = 5;
+}
+
+// Health status for system components
+enum HealthStatus {
+  HEALTH_STATUS_UNSPECIFIED = 0;
+  HEALTHY = 1;
+  UNHEALTHY = 2;
+  UNKNOWN = 3;
+}
+
+// Metric message for system monitoring
+message Metric {
+  string probe_id = 1;
+  int64 timestamp = 2;
+  map<string, double> values = 3;
+  MetricType type = 4;
+}
+
+// Control command for self-healing actions
+message ControlCommand {
+  CommandType type = 1;
+  map<string, string> params = 2;
+  int64 timeout_ms = 3;
+}
+
+// Health check request
+message HealthRequest {
+  string probe_id = 1;
+}
+
+// Health check response
+message HealthResponse {
+  HealthStatus status = 1;
+  string message = 2;
+  int64 timestamp = 3;
+}
+
+// Action request for self-healing
+message ActionRequest {
+  string probe_id = 1;
+  ControlCommand command = 2;
+}
+
+// Action response for self-healing
+message ActionResponse {
+  bool success = 1;
+  string message = 2;
+  int64 execution_time_ms = 3;
+}
+
+// Probe service definition
+service ProbeService {
+  // Stream metrics from probe to engine
+  rpc StreamMetrics (stream Metric) returns (stream ControlCommand);
+  
+  // Health check
+  rpc HealthCheck (HealthRequest) returns (HealthResponse);
+  
+  // Execute self-healing action
+  rpc ExecuteAction (ActionRequest) returns (ActionResponse);
+}
